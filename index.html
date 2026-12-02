@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1142926-HW06</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --cell-bg: #0f172a;
+      --cell-hover: #1e293b;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --x-color: #38bdf8;
+      --x-glow: rgba(56, 189, 248, 0.45);
+      --o-color: #fb7185;
+      --o-glow: rgba(251, 113, 133, 0.45);
+      --win-line: #facc15;
+      --accent: #38bdf8;
+    }
+
+    [data-theme="light"] {
+      --bg-color: #f1f5f9;
+      --card-bg: #ffffff;
+      --cell-bg: #f8fafc;
+      --cell-hover: #e2e8f0;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --x-color: #0284c7;
+      --x-glow: rgba(2, 132, 199, 0.25);
+      --o-color: #e11d48;
+      --o-glow: rgba(225, 29, 72, 0.25);
+      --win-line: #eab308;
+      --accent: #0284c7;
+    }
+
+    [data-theme="wood"] {
+      --bg-color: #2c1e16;
+      --card-bg: #3e2b20;
+      --cell-bg: #4d3629;
+      --cell-hover: #5c4132;
+      --border-color: #785540;
+      --text-main: #fef3c7;
+      --text-muted: #d6bc9c;
+      --x-color: #34d399;
+      --x-glow: rgba(52, 211, 153, 0.35);
+      --o-color: #fbbf24;
+      --o-glow: rgba(251, 191, 36, 0.35);
+      --win-line: #f87171;
+      --accent: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+      position: relative;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .title-group h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .title-group p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .controls-top {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--cell-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 計分板 */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .score-card {
+      background: var(--cell-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .score-card.active-turn {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .score-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .score-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .score-x { color: var(--x-color); }
+    .score-o { color: var(--o-color); }
+
+    /* 狀態列 */
+    .status-bar {
+      text-align: center;
+      font-size: 0.98rem;
+      font-weight: 700;
+      padding: 10px;
+      margin-bottom: 18px;
+      border-radius: 12px;
+      background: var(--cell-bg);
+      border: 1px solid var(--border-color);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+    }
+
+    .thinking-dots span {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--o-color);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+
+    .thinking-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.4); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* 棋盤區域 */
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      margin-bottom: 20px;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .cell {
+      background-color: var(--cell-bg);
+      border: 1.5px solid var(--border-color);
+      border-radius: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 0.2s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cell:hover:not(.occupied):not(.disabled) {
+      background-color: var(--cell-hover);
+      border-color: var(--x-color);
+      transform: scale(1.03);
+    }
+
+    /* 滑鼠懸停時的半透明預覽虛影 */
+    .cell:hover:not(.occupied):not(.disabled)::before {
+      content: "";
+      width: 48%;
+      height: 48%;
+      background: radial-gradient(circle, var(--x-glow) 0%, transparent 70%);
+      border-radius: 50%;
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .cell.occupied {
+      cursor: default;
+      animation: cellPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cell.win-cell {
+      border-color: var(--win-line);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+      transform: scale(1.04);
+    }
+
+    @keyframes cellPop {
+      0% { transform: scale(0.84); }
+      60% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    /* SVG 棋子筆畫動畫 */
+    .piece-svg {
+      width: 62%;
+      height: 62%;
+      overflow: visible;
+    }
+
+    .x-line {
+      stroke: var(--x-color);
+      stroke-width: 10;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 6px var(--x-glow));
+      stroke-dasharray: 85;
+      stroke-dashoffset: 85;
+      animation: drawStroke 0.28s ease-out forwards;
+    }
+
+    .x-line.second {
+      animation-delay: 0.1s;
+    }
+
+    .o-circle {
+      fill: none;
+      stroke: var(--o-color);
+      stroke-width: 10;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 6px var(--o-glow));
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+      animation: drawStroke 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes drawStroke {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    /* 勝利動態連線層 */
+    .win-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .win-strike {
+      stroke: var(--win-line);
+      stroke-width: 8;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 10px var(--win-line));
+      stroke-dasharray: 420;
+      stroke-dashoffset: 420;
+      animation: strikeDraw 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes strikeDraw {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    /* 底部操作鈕 */
+    .restart-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+
+    .restart-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.42);
+    }
+
+    .restart-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* 粒子畫布 */
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particleCanvas"></canvas>
+
+  <div class="container">
+    <div class="header">
+      <div class="title-group">
+        <h1>1142926-HW06</h1>
+        <p>井字棋 Tic-Tac-Toe｜後手不敗 AI</p>
+      </div>
+      <div class="controls-top">
+        <button class="icon-btn" id="themeBtn" title="切換視覺風格">主題：深色</button>
+        <button class="icon-btn" id="soundBtn" title="音效開關">音效：開</button>
+      </div>
+    </div>
+
+    <div class="scoreboard">
+      <div class="score-card active-turn" id="cardX">
+        <div class="score-label">玩家 (先手 X)</div>
+        <div class="score-value score-x" id="scoreX">0</div>
+      </div>
+      <div class="score-card" id="cardDraw">
+        <div class="score-label">平手</div>
+        <div class="score-value" id="scoreDraw">0</div>
+      </div>
+      <div class="score-card" id="cardO">
+        <div class="score-label">電腦 (後手 O)</div>
+        <div class="score-value score-o" id="scoreO">0</div>
+      </div>
+    </div>
+
+    <div class="status-bar" id="statusBar">
+      輪到你下棋（先手 X）
+    </div>
+
+    <div class="board-wrapper">
+      <div class="board" id="board"></div>
+      <svg class="win-overlay" id="winOverlay" viewBox="0 0 300 300"></svg>
+    </div>
+
+    <button class="restart-btn" id="restartBtn">重新開始新局</button>
+  </div>
+
+  <script>
+    const HUMAN = 'X';
+    const AI = 'O';
+    const WIN_PATTERNS = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8], // 橫列
+      [0, 3, 6], [1, 4, 7], [2, 5, 8], // 直行
+      [0, 4, 8], [2, 4, 6]             // 對角線
+    ];
+
+    let boardState = Array(9).fill(null);
+    let gameActive = true;
+    let isAiTurn = false;
+    let scores = { X: 0, O: 0, D: 0 };
+    let soundEnabled = true;
+
+    const themes = [
+      { id: 'dark', label: '主題：深色' },
+      { id: 'light', label: '主題：亮白' },
+      { id: 'wood', label: '主題：暖木' }
+    ];
+    let currentThemeIdx = 0;
+
+    const boardEl = document.getElementById('board');
+    const statusBar = document.getElementById('statusBar');
+    const winOverlay = document.getElementById('winOverlay');
+    const restartBtn = document.getElementById('restartBtn');
+    const themeBtn = document.getElementById('themeBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const cardX = document.getElementById('cardX');
+    const cardO = document.getElementById('cardO');
+
+    // Web Audio API 合成音效 (無需外部檔案)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, type = 'sine', duration = 0.12, delay = 0) {
+      if (!soundEnabled) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+      gain.gain.setValueAtTime(0.14, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function playMoveSound(player) {
+      if (player === HUMAN) {
+        playTone(520, 'triangle', 0.11);
+      } else {
+        playTone(390, 'sine', 0.13);
+      }
+    }
+
+    function playEndSound(result) {
+      if (result === AI) {
+        playTone(440, 'sawtooth', 0.14, 0);
+        playTone(349, 'sawtooth', 0.14, 0.12);
+        playTone(293, 'sawtooth', 0.25, 0.24);
+      } else if (result === 'D') {
+        playTone(440, 'sine', 0.12, 0);
+        playTone(440, 'sine', 0.16, 0.14);
+      }
+    }
+
+    // 粒子特效引擎
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function spawnParticles(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 4.5 + 1.5;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.random() * 4 + 2,
+          color,
+          life: 1
+        });
+      }
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.life -= 0.025;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    // 初始化棋盤格
+    function initBoard() {
+      boardState = Array(9).fill(null);
+      gameActive = true;
+      isAiTurn = false;
+      winOverlay.innerHTML = '';
+      boardEl.innerHTML = '';
+
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.index = i;
+        cell.addEventListener('click', () => handleCellClick(i));
+        boardEl.appendChild(cell);
+      }
+      updateTurnUI();
+    }
+
+    function updateTurnUI() {
+      if (!gameActive) {
+        cardX.classList.remove('active-turn');
+        cardO.classList.remove('active-turn');
+        return;
+      }
+      if (isAiTurn) {
+        cardX.classList.remove('active-turn');
+        cardO.classList.add('active-turn');
+        statusBar.innerHTML = `電腦思考中 <span class="thinking-dots"><span></span><span></span><span></span></span>`;
+      } else {
+        cardO.classList.remove('active-turn');
+        cardX.classList.add('active-turn');
+        statusBar.textContent = '輪到你下棋（先手 X）';
+      }
+    }
+
+    function handleCellClick(index) {
+      if (!gameActive || isAiTurn || boardState[index] !== null) return;
+
+      makeMove(index, HUMAN);
+      if (!gameActive) return;
+
+      // 切換至電腦後手回合
+      isAiTurn = true;
+      updateTurnUI();
+      setBoardDisabled(true);
+
+      setTimeout(() => {
+        if (!gameActive) return;
+        const bestIndex = getBestMove(boardState);
+        makeMove(bestIndex, AI);
+        isAiTurn = false;
+        setBoardDisabled(false);
+        if (gameActive) updateTurnUI();
+      }, 360);
+    }
+
+    function setBoardDisabled(disabled) {
+      const cells = boardEl.querySelectorAll('.cell');
+      cells.forEach(c => {
+        if (disabled) c.classList.add('disabled');
+        else c.classList.remove('disabled');
+      });
+    }
+
+    function makeMove(index, player) {
+      boardState[index] = player;
+      const cell = boardEl.children[index];
+      cell.classList.add('occupied');
+      cell.innerHTML = createPieceSVG(player);
+
+      playMoveSound(player);
+
+      // 在落子位置產生粒子反饋
+      const rect = cell.getBoundingClientRect();
+      const color = getComputedStyle(document.documentElement)
+        .getPropertyValue(player === HUMAN ? '--x-color' : '--o-color').trim();
+      spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, color, 12);
+
+      const winResult = checkWinner(boardState);
+      if (winResult) {
+        gameActive = false;
+        handleGameEnd(winResult);
+      }
+    }
+
+    function createPieceSVG(player) {
+      if (player === HUMAN) {
+        return `
+          <svg class="piece-svg" viewBox="0 0 100 100">
+            <line class="x-line" x1="20" y1="20" x2="80" y2="80" />
+            <line class="x-line second" x1="80" y1="20" x2="20" y2="80" />
+          </svg>`;
+      } else {
+        return `
+          <svg class="piece-svg" viewBox="0 0 100 100">
+            <circle class="o-circle" cx="50" cy="50" r="34" />
+          </svg>`;
+      }
+    }
+
+    // 勝負與平手判定
+    function checkWinner(state) {
+      for (const pattern of WIN_PATTERNS) {
+        const [a, b, c] = pattern;
+        if (state[a] && state[a] === state[b] && state[a] === state[c]) {
+          return { winner: state[a], pattern };
+        }
+      }
+      if (state.every(cell => cell !== null)) {
+        return { winner: 'D', pattern: null };
+      }
+      return null;
+    }
+
+    function handleGameEnd(result) {
+      updateTurnUI();
+      setBoardDisabled(true);
+
+      if (result.winner === 'D') {
+        scores.D++;
+        document.getElementById('scoreDraw').textContent = scores.D;
+        statusBar.textContent = '平手！勢均力敵的對決';
+        playEndSound('D');
+      } else {
+        scores[result.winner]++;
+        document.getElementById(`score${result.winner}`).textContent = scores[result.winner];
+        statusBar.textContent = result.winner === AI
+          ? '電腦 (O) 獲勝！不敗防線成功守住'
+          : '恭喜你 (X) 獲勝！';
+
+        result.pattern.forEach(idx => boardEl.children[idx].classList.add('win-cell'));
+        drawWinLine(result.pattern);
+        playEndSound(result.winner);
+
+        const boardRect = boardEl.getBoundingClientRect();
+        const winColor = getComputedStyle(document.documentElement).getPropertyValue('--win-line').trim();
+        spawnParticles(boardRect.left + boardRect.width / 2, boardRect.top + boardRect.height / 2, winColor, 36);
+      }
+    }
+
+    // 繪製勝利連線光束
+    function drawWinLine(pattern) {
+      const coords = [
+        [50, 50], [150, 50], [250, 50],
+        [50, 150], [150, 150], [250, 150],
+        [50, 250], [150, 250], [250, 250]
+      ];
+      const [x1, y1] = coords[pattern[0]];
+      const [x2, y2] = coords[pattern[2]];
+      winOverlay.innerHTML = `<line class="win-strike" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
+    }
+
+    // ==========================================
+    // 核心演算法：後手不敗 Minimax AI
+    // ==========================================
+    function getBestMove(state) {
+      // 若第一手玩家下在正中央，優先佔據角落提升壓制力
+      const emptyCount = state.filter(v => v === null).length;
+      if (emptyCount === 8 && state[4] === HUMAN) {
+        const corners = [0, 2, 6, 8];
+        return corners[Math.floor(Math.random() * corners.length)];
+      }
+
+      let bestScore = -Infinity;
+      let move = -1;
+
+      for (let i = 0; i < 9; i++) {
+        if (state[i] === null) {
+          state[i] = AI;
+          const score = minimax(state, 0, false);
+          state[i] = null;
+          if (score > bestScore) {
+            bestScore = score;
+            move = i;
+          }
+        }
+      }
+      return move;
+    }
+
+    function minimax(state, depth, isMaximizing) {
+      const result = checkWinner(state);
+      if (result !== null) {
+        if (result.winner === AI) return 10 - depth;
+        if (result.winner === HUMAN) return depth - 10;
+        return 0;
+      }
+
+      if (isMaximizing) {
+        let maxEval = -Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (state[i] === null) {
+            state[i] = AI;
+            const evalScore = minimax(state, depth + 1, false);
+            state[i] = null;
+            maxEval = Math.max(maxEval, evalScore);
+          }
+        }
+        return maxEval;
+      } else {
+        let minEval = Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (state[i] === null) {
+            state[i] = HUMAN;
+            const evalScore = minimax(state, depth + 1, true);
+            state[i] = null;
+            minEval = Math.min(minEval, evalScore);
+          }
+        }
+        return minEval;
+      }
+    }
+
+    // 控制項事件
+    restartBtn.addEventListener('click', () => {
+      playTone(600, 'sine', 0.08);
+      initBoard();
+    });
+
+    themeBtn.addEventListener('click', () => {
+      currentThemeIdx = (currentThemeIdx + 1) % themes.length;
+      const theme = themes[currentThemeIdx];
+      document.documentElement.setAttribute('data-theme', theme.id === 'dark' ? '' : theme.id);
+      themeBtn.textContent = theme.label;
+      playTone(480, 'sine', 0.07);
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '音效：開' : '音效：關';
+      if (soundEnabled) playTone(560, 'sine', 0.08);
+    });
+
+    // 啟動遊戲
+    initBoard();
+  </script>
+</body>
+</html>
